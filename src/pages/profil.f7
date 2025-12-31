@@ -1,0 +1,244 @@
+<template>
+  <div class="page" data-name="profil">
+    <!-- Top Navbar -->
+    <div class="navbar">
+      <div class="navbar-bg"></div>
+      <div class="navbar-inner">
+        <div class="title">Profil</div>
+      </div>
+    </div>
+
+    <!-- Scrollable page content -->
+    <div class="page-content">
+      <!-- Profile Card -->
+      <div class="card card-outline">
+        <div class="card-content card-content-padding">
+          <div class="text-align-center">
+            <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); margin: 0 auto 15px; display: flex; align-items: center; justify-content: center;">
+              <i class="icon f7-icons" style="font-size: 48px; color: white;">person_fill</i>
+            </div>
+            <h3 style="margin: 10px 0 5px;">${username}</h3>
+            <p style="color: #8e8e93; margin: 0;">ID: EMP-${employeeId}</p>
+            <div style="margin-top: 10px;">
+              <span class="badge color-green">Active</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Personal Info -->
+      <div class="block-title">Informasi Personal</div>
+      ${isLoading ? `
+        <div class="block text-align-center">
+          <div class="preloader"></div>
+        </div>
+      ` : `
+        <div class="list list-strong inset">
+          <ul>
+            <li>
+              <div class="item-content">
+                <div class="item-media">
+                  <i class="icon f7-icons if-not-md">person_fill</i>
+                  <i class="icon material-icons if-md">person</i>
+                </div>
+                <div class="item-inner">
+                  <div class="item-title">Nama Lengkap</div>
+                  <div class="item-after">${username}</div>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div class="item-content">
+                <div class="item-media">
+                  <i class="icon f7-icons if-not-md">envelope_fill</i>
+                  <i class="icon material-icons if-md">email</i>
+                </div>
+                <div class="item-inner">
+                  <div class="item-title">Email</div>
+                  <div class="item-after">${email || '-'}</div>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div class="item-content">
+                <div class="item-media">
+                  <i class="icon f7-icons if-not-md">phone_fill</i>
+                  <i class="icon material-icons if-md">phone</i>
+                </div>
+                <div class="item-inner">
+                  <div class="item-title">No. Telepon</div>
+                  <div class="item-after">${phone || '-'}</div>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div class="item-content">
+                <div class="item-media">
+                  <i class="icon f7-icons if-not-md">briefcase_fill</i>
+                  <i class="icon material-icons if-md">work</i>
+                </div>
+                <div class="item-inner">
+                  <div class="item-title">Jabatan</div>
+                  <div class="item-after">${position || '-'}</div>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div class="item-content">
+                <div class="item-media">
+                  <i class="icon f7-icons if-not-md">building_2_fill</i>
+                  <i class="icon material-icons if-md">business</i>
+                </div>
+                <div class="item-inner">
+                  <div class="item-title">Departemen</div>
+                  <div class="item-after">${department || '-'}</div>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      `}
+
+      <!-- Settings -->
+      <div class="block-title">Pengaturan</div>
+      <div class="list list-strong inset">
+        <ul>
+          <li>
+            <a href="#" class="item-content item-link" @click="${editProfile}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md">pencil</i>
+                <i class="icon material-icons if-md">edit</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Edit Profil</div>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="item-content item-link" @click="${changePassword}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md">lock_fill</i>
+                <i class="icon material-icons if-md">lock</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Ubah Password</div>
+              </div>
+            </a>
+          </li>
+          <li>
+            <div class="item-content">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md">bell_fill</i>
+                <i class="icon material-icons if-md">notifications</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Notifikasi</div>
+                <div class="item-after">
+                  <label class="toggle toggle-init">
+                    <input type="checkbox" checked/>
+                    <span class="toggle-icon"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Logout Button -->
+      <div class="block">
+        <button class="button button-large button-fill color-red" @click="${handleLogout}">
+          <i class="icon f7-icons if-not-md">arrow_right_square</i>
+          <i class="icon material-icons if-md">exit_to_app</i>
+          Logout
+        </button>
+      </div>
+
+      <!-- Version Info -->
+      <div class="block text-align-center" style="color: #8e8e93; font-size: 12px;">
+        <p>Aplikasi Absensi PWA<br/>Version 1.0.0</p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  import { authAPI } from '../js/api.js';
+
+  export default (props, { $f7, $update, $router, $on }) => {
+    let username = localStorage.getItem('username') || 'Admin User';
+    let employeeId = '';
+    let email = '';
+    let phone = '';
+    let position = '';
+    let department = '';
+    let isLoading = true;
+
+    // Fetch profile dari API /me
+    const fetchProfile = async () => {
+      try {
+        const response = await authAPI.me();
+        if (response.success && response.data) {
+          const karyawan = response.data.karyawan || {};
+          
+          // Ambil data dari response API sesuai struktur Laravel
+          username = karyawan.nama_lengkap || response.data.user?.username || username;
+          employeeId = karyawan.nip || karyawan.id || '';
+          email = karyawan.email || '';
+          phone = karyawan.no_telepon || '';
+          position = karyawan.jabatan?.nama || '';
+          department = karyawan.departemen?.nama || '';
+        }
+        isLoading = false;
+        $update();
+      } catch (error) {
+        console.error('Error fetching profile:', error);
+        isLoading = false;
+        $update();
+      }
+    };
+
+    // Load data saat halaman muncul
+    $on('pageInit', () => {
+      fetchProfile();
+    });
+
+    const editProfile = () => {
+      $f7.dialog.alert('Fitur edit profil akan segera hadir!', 'Coming Soon');
+    }
+
+    const changePassword = () => {
+      $f7.dialog.alert('Fitur ubah password akan segera hadir!', 'Coming Soon');
+    }
+
+    const handleLogout = async () => {
+      $f7.dialog.confirm('Apakah Anda yakin ingin logout?', 'Konfirmasi Logout', async () => {
+        try {
+          await authAPI.logout();
+        } catch (error) {
+          console.error('Logout error:', error);
+        }
+        
+        localStorage.removeItem('isLoggedIn');
+        localStorage.removeItem('username');
+        localStorage.removeItem('token');
+        localStorage.removeItem('userId');
+        
+        $f7.toast.create({
+          text: 'Berhasil logout!',
+          position: 'center',
+          closeTimeout: 1500,
+        }).open();
+
+        setTimeout(() => {
+          $f7.views.main.router.navigate('/login/', {
+            clearPreviousHistory: true,
+            reloadCurrent: true,
+          });
+        }, 300);
+      });
+    }
+
+    return $render;
+  }
+</script>

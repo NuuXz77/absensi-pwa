@@ -1,0 +1,722 @@
+<template>
+  <div class="page" data-name="absensi">
+    <!-- Top Navbar -->
+    <div class="navbar">
+      <div class="navbar-bg"></div>
+      <div class="navbar-inner">
+        <div class="title">Absensi</div>
+      </div>
+    </div>
+
+    <!-- Scrollable page content -->
+    <div class="page-content">
+      <!-- Date & Time -->
+      <div class="block block-strong inset text-align-center">
+        <h2 style="margin: 10px 0;">${currentTime}</h2>
+        <p style="color: #8e8e93; margin: 0;">${currentDate}</p>
+      </div>
+
+      <!-- Jadwal Info Card -->
+      <div id="jadwal-card" class="card card-outline">
+        <div class="card-content card-content-padding">
+          <div style="margin-bottom: 10px; font-weight: 600; color: #007aff;">
+            <i class="icon f7-icons if-not-md">calendar</i>
+            <i class="icon material-icons if-md">schedule</i>
+            Jadwal Hari Ini
+          </div>
+          <div class="row">
+            <div class="col-50 text-align-center">
+              <div style="color: #8e8e93; font-size: 12px; margin-bottom: 5px;">Jam Masuk</div>
+              <div class="text-color-blue" style="font-size: 24px; font-weight: 600;">
+                ${jadwal?.jam_masuk || '--:--'}
+              </div>
+            </div>
+            <div class="col-50 text-align-center">
+              <div style="color: #8e8e93; font-size: 12px; margin-bottom: 5px;">Jam Keluar</div>
+              <div class="text-color-blue" style="font-size: 24px; font-weight: 600;">
+                ${jadwal?.jam_keluar || '--:--'}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="jadwal-empty" class="block block-strong inset text-align-center" style="background: #fff3cd; color: #856404;">
+        <p style="margin: 10px 0;">
+          <i class="icon f7-icons if-not-md">exclamationmark_triangle</i>
+          <i class="icon material-icons if-md">warning</i>
+          Tidak ada jadwal hari ini
+        </p>
+      </div>
+
+      <!-- Status Absensi Card (hanya tampil jika ada jadwal) -->
+      <div id="status-absensi-card" class="card card-outline">
+        <div class="card-content card-content-padding">
+          <div style="margin-bottom: 10px; font-weight: 600;">Status Absensi</div>
+          <div class="row">
+            <div class="col-50 text-align-center">
+              <div style="color: #8e8e93; font-size: 12px; margin-bottom: 5px;">Clock In</div>
+              <div id="clock-in-time" class="text-color-gray" style="font-size: 24px; font-weight: 600;">
+                ${absensiToday?.jam_masuk || '--:--'}
+              </div>
+            </div>
+            <div class="col-50 text-align-center">
+              <div style="color: #8e8e93; font-size: 12px; margin-bottom: 5px;">Clock Out</div>
+              <div id="clock-out-time" class="text-color-gray" style="font-size: 24px; font-weight: 600;">
+                ${absensiToday?.jam_pulang || '--:--'}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Location Info (hanya tampil jika ada jadwal) -->
+      <div id="location-info" class="list list-strong inset">
+        <ul>
+          <li>
+            <div class="item-content">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md">location_fill</i>
+                <i class="icon material-icons if-md">location_on</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">
+                  <div class="item-header">Lokasi Saat Ini</div>
+                  ${location}
+                </div>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Clock In/Out Buttons (hanya tampil jika ada jadwal) -->
+      <div id="absensi-buttons" class="block">
+        <button id="btn-clock-in" class="button button-large button-fill color-green" @click="${openClockInModal}">
+          <i class="icon f7-icons if-not-md">time</i>
+          <i class="icon material-icons if-md">access_time</i>
+          Clock In
+        </button>
+        <button id="btn-clock-out" class="button button-large button-fill color-red" @click="${openClockOutModal}">
+          <i class="icon f7-icons if-not-md">time</i>
+          <i class="icon material-icons if-md">access_time</i>
+          Clock Out
+        </button>
+        <div id="absensi-complete" class="block-title text-align-center" style="color: #34c759;">
+          ✓ Absensi hari ini sudah selesai
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="block-title">Riwayat Absensi</div>
+      <div id="history-list" class="list list-strong inset">
+        <ul>
+          ${absensiHistory.map(item => `
+          <li>
+            <div class="item-content">
+              <div class="item-inner">
+                <div class="item-title">
+                  <div class="item-header">${formatDate(item.tanggal)}</div>
+                  ${item.jam_masuk || '--:--'} - ${item.jam_pulang || '--:--'}
+                </div>
+                <div class="item-after">
+                  <span class="badge ${getStatusColor(item.status)}">${getStatusText(item.status)}</span>
+                </div>
+              </div>
+            </div>
+          </li>
+          `).join('')}
+        </ul>
+      </div>
+      <div id="history-empty" class="list list-strong inset">
+        <ul>
+          <li>
+            <div class="item-content">
+              <div class="item-inner">
+                <div class="item-title text-align-center" style="color: #8e8e93;">
+                  Belum ada riwayat absensi
+                </div>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Modal Absen Masuk -->
+    <div class="sheet-modal sheet-modal-push" id="modal-clock-in">
+      <div class="toolbar toolbar-top">
+        <div class="toolbar-inner">
+          <div class="left"></div>
+          <div class="right">
+            <a class="link sheet-close">Tutup</a>
+          </div>
+        </div>
+      </div>
+      <div class="sheet-modal-inner page-content">
+        <div class="block text-align-center">
+          <h2>Clock In</h2>
+          <p style="color: #8e8e93;">Posisikan wajah Anda di dalam frame</p>
+        </div>
+
+        <!-- Video Preview untuk Face Recognition -->
+        <div class="block text-align-center">
+          <div style="position: relative; max-width: 400px; margin: 0 auto;">
+            <video id="video-clock-in" autoplay playsinline style="width: 100%; border-radius: 12px; background: #000;"></video>
+            <canvas id="canvas-clock-in" style="display: none;"></canvas>
+          </div>
+        </div>
+
+        <!-- Info Lokasi -->
+        <div class="list list-strong inset">
+          <ul>
+            <li>
+              <div class="item-content">
+                <div class="item-media">
+                  <i class="icon f7-icons if-not-md">location_fill</i>
+                  <i class="icon material-icons if-md">location_on</i>
+                </div>
+                <div class="item-inner">
+                  <div class="item-title">
+                    <div class="item-header">GPS Status</div>
+                    ${gpsStatus}
+                  </div>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div class="item-content">
+                <div class="item-media">
+                  <i class="icon f7-icons if-not-md">building_2</i>
+                  <i class="icon material-icons if-md">business</i>
+                </div>
+                <div class="item-inner">
+                  <div class="item-title">
+                    <div class="item-header">Lokasi Absen</div>
+                    ${selectedLocation ? selectedLocation.nama : 'Pilih lokasi'}
+                  </div>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Pilih Lokasi -->
+        <div class="list list-strong inset">
+          <ul>
+            ${locations.map(loc => `
+            <li>
+              <label class="item-radio item-content">
+                <input type="radio" name="lokasi-masuk" value="${loc.id}" ${selectedLocation?.id === loc.id ? 'checked' : ''} @change="${() => selectLocation(loc)}"/>
+                <i class="icon icon-radio"></i>
+                <div class="item-inner">
+                  <div class="item-title">${loc.nama}</div>
+                </div>
+              </label>
+            </li>
+            `).join('')}
+          </ul>
+        </div>
+
+        <div class="block">
+          <button class="button button-large button-fill color-green" @click="${handleClockIn}" ${!selectedLocation || !latitude || !cameraReady ? 'disabled' : ''}>
+            <i class="icon f7-icons if-not-md">checkmark_circle</i>
+            <i class="icon material-icons if-md">check_circle</i>
+            Konfirmasi Clock In
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Absen Keluar -->
+    <div class="sheet-modal sheet-modal-push" id="modal-clock-out">
+      <div class="toolbar toolbar-top">
+        <div class="toolbar-inner">
+          <div class="left"></div>
+          <div class="right">
+            <a class="link sheet-close">Tutup</a>
+          </div>
+        </div>
+      </div>
+      <div class="sheet-modal-inner page-content">
+        <div class="block text-align-center">
+          <h2>Clock Out</h2>
+          <p style="color: #8e8e93;">Posisikan wajah Anda di dalam frame</p>
+        </div>
+
+        <!-- Video Preview untuk Face Recognition -->
+        <div class="block text-align-center">
+          <div style="position: relative; max-width: 400px; margin: 0 auto;">
+            <video id="video-clock-out" autoplay playsinline style="width: 100%; border-radius: 12px; background: #000;"></video>
+            <canvas id="canvas-clock-out" style="display: none;"></canvas>
+          </div>
+        </div>
+
+        <!-- Info Lokasi -->
+        <div class="list list-strong inset">
+          <ul>
+            <li>
+              <div class="item-content">
+                <div class="item-media">
+                  <i class="icon f7-icons if-not-md">location_fill</i>
+                  <i class="icon material-icons if-md">location_on</i>
+                </div>
+                <div class="item-inner">
+                  <div class="item-title">
+                    <div class="item-header">GPS Status</div>
+                    ${gpsStatus}
+                  </div>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="block">
+          <button class="button button-large button-fill color-red" @click="${handleClockOut}" ${!latitude || !cameraReadyOut ? 'disabled' : ''}>
+            <i class="icon f7-icons if-not-md">checkmark_circle</i>
+            <i class="icon material-icons if-md">check_circle</i>
+            Konfirmasi Clock Out
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  import { absensiAPI } from '../js/api.js';
+
+  export default (props, { $f7, $update, $on }) => {
+    // State variables
+    let jadwal = null;
+    let absensiToday = null;
+    let absensiHistory = [];
+    let locations = [];
+    let selectedLocation = null;
+    
+    let location = 'Mengambil lokasi...';
+    let gpsStatus = 'Mengambil lokasi...';
+    let latitude = null;
+    let longitude = null;
+    
+    let cameraReady = false;
+    let cameraReadyOut = false;
+    let videoStream = null;
+    let videoStreamOut = null;
+    
+    let currentDate = new Date().toLocaleDateString('id-ID', { 
+      weekday: 'long', 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+    let currentTime = new Date().toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+
+    // Format date untuk history
+    const formatDate = (dateStr) => {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('id-ID', { 
+        day: 'numeric',
+        month: 'long', 
+        year: 'numeric' 
+      });
+    };
+
+    // Get status color
+    const getStatusColor = (status) => {
+      switch(status) {
+        case 'tepat_waktu': return 'color-green';
+        case 'terlambat': return 'color-orange';
+        case 'izin': return 'color-blue';
+        case 'cuti': return 'color-purple';
+        case 'alpha': return 'color-red';
+        default: return 'color-gray';
+      }
+    };
+
+    // Get status text
+    const getStatusText = (status) => {
+      switch(status) {
+        case 'tepat_waktu': return 'Tepat Waktu';
+        case 'terlambat': return 'Terlambat';
+        case 'izin': return 'Izin';
+        case 'cuti': return 'Cuti';
+        case 'alpha': return 'Alpha';
+        default: return status;
+      }
+    };
+
+    // Fetch jadwal hari ini
+    const fetchTodaySchedule = async () => {
+      try {
+        const response = await absensiAPI.getTodaySchedule();
+        if (response.success && response.data) {
+          jadwal = response.data;
+        }
+        $update();
+        updateVisibility();
+      } catch (error) {
+        console.error('Error fetching jadwal:', error);
+        $update();
+        updateVisibility();
+      }
+    };
+
+    // Fetch absensi hari ini
+    const fetchTodayAbsensi = async () => {
+      try {
+        const response = await absensiAPI.getToday();
+        if (response.success && response.data) {
+          absensiToday = response.data;
+        }
+        $update();
+        updateVisibility();
+      } catch (error) {
+        console.error('Error fetching absensi:', error);
+        $update();
+        updateVisibility();
+      }
+    };
+
+    // Fetch absensi history
+    const fetchAbsensiHistory = async () => {
+      try {
+        const response = await absensiAPI.getAll();
+        if (response.success && response.data) {
+          absensiHistory = response.data.slice(0, 10); // Ambil 10 terakhir
+        }
+        $update();
+        updateVisibility();
+      } catch (error) {
+        console.error('Error fetching history:', error);
+        $update();
+        updateVisibility();
+      }
+    };
+
+    // Update visibility of elements based on state
+    const updateVisibility = () => {
+      // Jadwal card visibility
+      const jadwalCard = document.getElementById('jadwal-card');
+      const jadwalEmpty = document.getElementById('jadwal-empty');
+      if (jadwalCard) jadwalCard.style.display = jadwal ? 'block' : 'none';
+      if (jadwalEmpty) jadwalEmpty.style.display = !jadwal ? 'block' : 'none';
+      
+      // Status absensi visibility
+      const statusCard = document.getElementById('status-absensi-card');
+      if (statusCard) statusCard.style.display = jadwal ? 'block' : 'none';
+      
+      // Location info visibility
+      const locationInfo = document.getElementById('location-info');
+      if (locationInfo) locationInfo.style.display = jadwal ? 'block' : 'none';
+      
+      // Buttons visibility
+      const buttonsDiv = document.getElementById('absensi-buttons');
+      if (buttonsDiv) buttonsDiv.style.display = jadwal ? 'block' : 'none';
+      
+      const btnClockIn = document.getElementById('btn-clock-in');
+      const btnClockOut = document.getElementById('btn-clock-out');
+      const absensiComplete = document.getElementById('absensi-complete');
+      
+      if (btnClockIn) btnClockIn.style.display = !absensiToday?.jam_masuk ? 'block' : 'none';
+      if (btnClockOut) btnClockOut.style.display = absensiToday?.jam_masuk && !absensiToday?.jam_pulang ? 'block' : 'none';
+      if (absensiComplete) absensiComplete.style.display = absensiToday?.jam_masuk && absensiToday?.jam_pulang ? 'block' : 'none';
+      
+      // Clock in/out time colors
+      const clockInTime = document.getElementById('clock-in-time');
+      const clockOutTime = document.getElementById('clock-out-time');
+      if (clockInTime) {
+        clockInTime.className = absensiToday?.jam_masuk ? 'text-color-green' : 'text-color-gray';
+        clockInTime.style.fontSize = '24px';
+        clockInTime.style.fontWeight = '600';
+      }
+      if (clockOutTime) {
+        clockOutTime.className = absensiToday?.jam_pulang ? 'text-color-red' : 'text-color-gray';
+        clockOutTime.style.fontSize = '24px';
+        clockOutTime.style.fontWeight = '600';
+      }
+      
+      // History visibility
+      const historyList = document.getElementById('history-list');
+      const historyEmpty = document.getElementById('history-empty');
+      if (historyList) historyList.style.display = absensiHistory.length > 0 ? 'block' : 'none';
+      if (historyEmpty) historyEmpty.style.display = absensiHistory.length === 0 ? 'block' : 'none';
+    };
+
+    // Fetch lokasi absensi
+    const fetchLocations = async () => {
+      try {
+        const response = await absensiAPI.getLocations();
+        if (response.success && response.data) {
+          locations = response.data;
+          if (locations.length > 0) {
+            selectedLocation = locations[0]; // Auto select first location
+          }
+        }
+        $update();
+      } catch (error) {
+        console.error('Error fetching locations:', error);
+      }
+    };
+
+    // Select location
+    const selectLocation = (loc) => {
+      selectedLocation = loc;
+      $update();
+    };
+
+    // Get GPS location
+    const getGPSLocation = () => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            latitude = position.coords.latitude;
+            longitude = position.coords.longitude;
+            location = `Lat: ${latitude.toFixed(6)}, Long: ${longitude.toFixed(6)}`;
+            gpsStatus = '✓ GPS Aktif';
+            $update();
+          },
+          () => {
+            location = 'Lokasi tidak tersedia';
+            gpsStatus = '✗ GPS Tidak Aktif';
+            $update();
+          }
+        );
+      } else {
+        location = 'GPS tidak didukung';
+        gpsStatus = '✗ GPS Tidak Didukung';
+        $update();
+      }
+    };
+
+    // Open clock in modal
+    const openClockInModal = () => {
+      if (!latitude || !longitude) {
+        $f7.dialog.alert('GPS belum tersedia. Pastikan GPS aktif!', 'Peringatan');
+        return;
+      }
+
+      $f7.sheet.open('#modal-clock-in');
+      
+      // Start camera
+      setTimeout(() => {
+        startCamera('video-clock-in', (stream) => {
+          videoStream = stream;
+          cameraReady = true;
+          $update();
+        });
+      }, 300);
+    };
+
+    // Open clock out modal
+    const openClockOutModal = () => {
+      if (!latitude || !longitude) {
+        $f7.dialog.alert('GPS belum tersedia. Pastikan GPS aktif!', 'Peringatan');
+        return;
+      }
+
+      $f7.sheet.open('#modal-clock-out');
+      
+      // Start camera
+      setTimeout(() => {
+        startCamera('video-clock-out', (stream) => {
+          videoStreamOut = stream;
+          cameraReadyOut = true;
+          $update();
+        });
+      }, 300);
+    };
+
+    // Start camera
+    const startCamera = async (videoId, callback) => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: { facingMode: 'user' },
+          audio: false 
+        });
+        
+        const video = document.getElementById(videoId);
+        if (video) {
+          video.srcObject = stream;
+          callback(stream);
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        $f7.dialog.alert('Tidak dapat mengakses kamera. Pastikan izin kamera aktif!', 'Error');
+      }
+    };
+
+    // Capture photo from video
+    const capturePhoto = (videoId, canvasId) => {
+      const video = document.getElementById(videoId);
+      const canvas = document.getElementById(canvasId);
+      
+      if (!video || !canvas) return null;
+      
+      const context = canvas.getContext('2d');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      
+      // Convert to base64
+      return canvas.toDataURL('image/jpeg', 0.8);
+    };
+
+    // Handle clock in
+    const handleClockIn = async () => {
+      if (!selectedLocation) {
+        $f7.dialog.alert('Pilih lokasi absen terlebih dahulu!', 'Peringatan');
+        return;
+      }
+
+      if (!latitude || !longitude) {
+        $f7.dialog.alert('GPS belum tersedia!', 'Peringatan');
+        return;
+      }
+
+      // Capture photo
+      const foto = capturePhoto('video-clock-in', 'canvas-clock-in');
+      
+      $f7.preloader.show();
+      
+      try {
+        const response = await absensiAPI.clockIn(selectedLocation.id, latitude, longitude, foto);
+        
+        // Stop camera
+        if (videoStream) {
+          videoStream.getTracks().forEach(track => track.stop());
+          videoStream = null;
+          cameraReady = false;
+        }
+        
+        $f7.preloader.hide();
+        $f7.sheet.close('#modal-clock-in');
+        
+        if (response.success) {
+          $f7.toast.create({
+            text: 'Clock In berhasil!',
+            position: 'center',
+            closeTimeout: 2000,
+          }).open();
+          
+          // Refresh data
+          await fetchTodayAbsensi();
+          await fetchAbsensiHistory();
+        }
+      } catch (error) {
+        // Stop camera
+        if (videoStream) {
+          videoStream.getTracks().forEach(track => track.stop());
+          videoStream = null;
+          cameraReady = false;
+        }
+        
+        $f7.preloader.hide();
+        $f7.dialog.alert(error.message || 'Clock In gagal!', 'Error');
+      }
+    };
+
+    // Handle clock out
+    const handleClockOut = async () => {
+      if (!latitude || !longitude) {
+        $f7.dialog.alert('GPS belum tersedia!', 'Peringatan');
+        return;
+      }
+
+      // Capture photo
+      const foto = capturePhoto('video-clock-out', 'canvas-clock-out');
+      
+      $f7.preloader.show();
+      
+      try {
+        const response = await absensiAPI.clockOut(latitude, longitude, foto);
+        
+        // Stop camera
+        if (videoStreamOut) {
+          videoStreamOut.getTracks().forEach(track => track.stop());
+          videoStreamOut = null;
+          cameraReadyOut = false;
+        }
+        
+        $f7.preloader.hide();
+        $f7.sheet.close('#modal-clock-out');
+        
+        if (response.success) {
+          $f7.toast.create({
+            text: 'Clock Out berhasil!',
+            position: 'center',
+            closeTimeout: 2000,
+          }).open();
+          
+          // Refresh data
+          await fetchTodayAbsensi();
+          await fetchAbsensiHistory();
+        }
+      } catch (error) {
+        // Stop camera
+        if (videoStreamOut) {
+          videoStreamOut.getTracks().forEach(track => track.stop());
+          videoStreamOut = null;
+          cameraReadyOut = false;
+        }
+        
+        $f7.preloader.hide();
+        $f7.dialog.alert(error.message || 'Clock Out gagal!', 'Error');
+      }
+    };
+
+    // Load data saat halaman muncul
+    $on('pageInit', async () => {
+      getGPSLocation();
+      await fetchLocations();
+      await fetchTodaySchedule();
+      await fetchTodayAbsensi();
+      await fetchAbsensiHistory();
+    });
+
+    // Update time every second
+    const timeInterval = setInterval(() => {
+      currentTime = new Date().toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+      $update();
+    }, 1000);
+
+    // Cleanup
+    $on('pageBeforeRemove', () => {
+      clearInterval(timeInterval);
+      
+      // Stop all camera streams
+      if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+      }
+      if (videoStreamOut) {
+        videoStreamOut.getTracks().forEach(track => track.stop());
+      }
+    });
+
+    // Handle sheet close - stop camera
+    $on('sheetClosed', (sheet) => {
+      if (sheet.el.id === 'modal-clock-in' && videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        videoStream = null;
+        cameraReady = false;
+        $update();
+      }
+      if (sheet.el.id === 'modal-clock-out' && videoStreamOut) {
+        videoStreamOut.getTracks().forEach(track => track.stop());
+        videoStreamOut = null;
+        cameraReadyOut = false;
+        $update();
+      }
+    });
+
+    return $render;
+  }
+</script>

@@ -1,0 +1,168 @@
+<template>
+  <div class="page" data-name="menu">
+    <!-- Top Navbar -->
+    <div class="navbar">
+      <div class="navbar-bg"></div>
+      <div class="navbar-inner">
+        <div class="title">Menu</div>
+      </div>
+    </div>
+
+    <!-- Scrollable page content -->
+    <div class="page-content">
+      <!-- Pengajuan Section -->
+      <div class="block-title">Pengajuan</div>
+      <div class="list list-strong inset">
+        <ul>
+          <li>
+            <a href="#" class="item-content item-link" @click="${showComingSoon}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md color-blue">calendar_badge_plus</i>
+                <i class="icon material-icons if-md color-blue">event_available</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Pengajuan Cuti</div>
+                <div class="item-after">
+                  <span class="badge color-orange">3</span>
+                </div>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="item-content item-link" @click="${showComingSoon}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md color-green">doc_text_fill</i>
+                <i class="icon material-icons if-md color-green">description</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Pengajuan Izin</div>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="item-content item-link" @click="${showComingSoon}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md color-red">clock_fill</i>
+                <i class="icon material-icons if-md color-red">access_time</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Pengajuan Lembur</div>
+              </div>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Lokasi Section -->
+      <div class="block-title">Lokasi & Wilayah</div>
+      <div class="list list-strong inset">
+        <ul>
+          <li>
+            <a href="#" class="item-content item-link" @click="${showComingSoon}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md color-purple">map_fill</i>
+                <i class="icon material-icons if-md color-purple">map</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Lokasi Kantor</div>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="item-content item-link" @click="${showComingSoon}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md color-orange">location_circle_fill</i>
+                <i class="icon material-icons if-md color-orange">my_location</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Absen dari Lokasi Lain</div>
+              </div>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Laporan Section -->
+      <div class="block-title">Laporan & Riwayat</div>
+      <div class="list list-strong inset">
+        <ul>
+          <li>
+            <a href="#" class="item-content item-link" @click="${showComingSoon}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md color-blue">chart_bar_fill</i>
+                <i class="icon material-icons if-md color-blue">bar_chart</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Laporan Kehadiran</div>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="item-content item-link" @click="${showComingSoon}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md color-green">doc_chart_fill</i>
+                <i class="icon material-icons if-md color-green">insert_chart</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Rekap Absensi</div>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="item-content item-link" @click="${showComingSoon}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md color-red">list_bullet</i>
+                <i class="icon material-icons if-md color-red">list</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Riwayat Cuti & Izin</div>
+              </div>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Lainnya Section -->
+      <div class="block-title">Lainnya</div>
+      <div class="list list-strong inset">
+        <ul>
+          <li>
+            <a href="#" class="item-content item-link" @click="${showComingSoon}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md color-gray">bell_fill</i>
+                <i class="icon material-icons if-md color-gray">notifications</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Notifikasi</div>
+                <div class="item-after">
+                  <span class="badge color-red">5</span>
+                </div>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="item-content item-link" @click="${showComingSoon}">
+              <div class="item-media">
+                <i class="icon f7-icons if-not-md color-blue">info_circle_fill</i>
+                <i class="icon material-icons if-md color-blue">info</i>
+              </div>
+              <div class="item-inner">
+                <div class="item-title">Bantuan & FAQ</div>
+              </div>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  export default (props, { $f7, $update }) => {
+    const showComingSoon = () => {
+      $f7.dialog.alert('Fitur ini akan segera hadir!', 'Coming Soon');
+    }
+
+    return $render;
+  }
+</script>

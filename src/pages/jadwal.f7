@@ -1,0 +1,524 @@
+<template>
+  <div class="page" data-name="jadwal">
+    <!-- Top Navbar -->
+    <div class="navbar">
+      <div class="navbar-bg"></div>
+      <div class="navbar-inner">
+        <div class="title">Jadwal Kerja</div>
+      </div>
+    </div>
+
+    <!-- Scrollable page content -->
+    <div class="page-content">
+      <!-- Current Month -->
+      <div class="block-title block-title-medium">
+        ${currentMonth}
+        <div style="float: right;">
+          <a href="#" @click="${prevMonth}" class="button button-small button-outline" style="margin-right: 5px;">
+            <i class="icon f7-icons if-not-md">chevron_left</i>
+            <i class="icon material-icons if-md">chevron_left</i>
+          </a>
+          <a href="#" @click="${nextMonth}" class="button button-small button-outline">
+            <i class="icon f7-icons if-not-md">chevron_right</i>
+            <i class="icon material-icons if-md">chevron_right</i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Calendar -->
+      <div class="card">
+        <div class="card-content card-content-padding">
+          <!-- Calendar Loading -->
+          <div id="calendar-loading" class="text-align-center" style="display: none;">
+            <div class="preloader"></div>
+          </div>
+          
+          <!-- Calendar Grid -->
+          <div id="calendar-grid">
+            <!-- Calendar Header (Days of Week) -->
+            <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 10px;">
+              <div style="text-align: center; font-weight: 600; color: #8e8e93; padding: 10px 0;">Min</div>
+              <div style="text-align: center; font-weight: 600; color: #8e8e93; padding: 10px 0;">Sen</div>
+              <div style="text-align: center; font-weight: 600; color: #8e8e93; padding: 10px 0;">Sel</div>
+              <div style="text-align: center; font-weight: 600; color: #8e8e93; padding: 10px 0;">Rab</div>
+              <div style="text-align: center; font-weight: 600; color: #8e8e93; padding: 10px 0;">Kam</div>
+              <div style="text-align: center; font-weight: 600; color: #8e8e93; padding: 10px 0;">Jum</div>
+              <div style="text-align: center; font-weight: 600; color: #8e8e93; padding: 10px 0;">Sab</div>
+            </div>
+            
+            <!-- Calendar Days -->
+            <div id="calendar-days" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;">
+              <!-- Days will be generated here -->
+            </div>
+          </div>
+          
+          <!-- Legend -->
+          <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #e0e0e0;">
+            <div style="font-size: 12px; display: flex; flex-wrap: wrap; gap: 10px;">
+              <div style="display: flex; align-items: center;">
+                <div style="width: 15px; height: 15px; border: 2px solid #007aff; border-radius: 3px; margin-right: 5px; background: #e3f2fd;"></div>
+                <span>Hari Ini</span>
+              </div>
+              <div style="display: flex; align-items: center;">
+                <div style="width: 15px; height: 15px; border: 2px solid #ff3b30; border-radius: 3px; margin-right: 5px; background: #ffebee;"></div>
+                <span>Libur Nasional</span>
+              </div>
+              <div style="display: flex; align-items: center;">
+                <div style="width: 15px; height: 15px; border: 2px solid #34c759; border-radius: 3px; margin-right: 5px;"></div>
+                <span>Ada Jadwal</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weekly Schedule -->
+      <div class="block-title">Jadwal Minggu Ini</div>
+      <div id="jadwal-loading" class="block text-align-center">
+        <div class="preloader"></div>
+      </div>
+      <div id="jadwal-list">
+        <div class="list list-strong inset">
+          <ul id="jadwal-list-content">
+          </ul>
+        </div>
+      </div>
+      <div id="jadwal-empty" class="block text-align-center" style="color: #8e8e93;">
+        Belum ada jadwal
+      </div>
+
+      <!-- Upcoming Holidays -->
+      <div id="upcoming-holidays-section" style="display: none;">
+        <div class="block-title">Hari Libur Mendatang</div>
+        <div class="list list-strong inset">
+          <ul id="upcoming-holidays-list">
+          </ul>
+        </div>
+      </div>
+
+      <!-- Shift Info -->
+      <div class="block-title">Informasi Shift</div>
+      <div id="shifts-list">
+        <div class="list list-strong inset">
+          <ul id="shifts-list-content">
+          </ul>
+        </div>
+      </div>
+      <div id="shifts-default" class="list list-strong inset">
+        <ul>
+          <li>
+            <div class="item-content">
+              <div class="item-inner">
+                <div class="item-title">
+                  <div class="item-header">Shift Pagi</div>
+                  08:00 - 17:00 WIB
+                </div>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="item-content">
+              <div class="item-inner">
+                <div class="item-title">
+                  <div class="item-header">Shift Siang</div>
+                  14:00 - 22:00 WIB
+                </div>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="item-content">
+              <div class="item-inner">
+                <div class="item-title">
+                  <div class="item-header">Shift Malam</div>
+                  22:00 - 06:00 WIB
+                </div>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  import { jadwalAPI } from '../js/api.js';
+
+  export default (props, { $f7, $update, $on }) => {
+    let currentDate = new Date();
+    let currentMonth = currentDate.toLocaleDateString('id-ID', { 
+      year: 'numeric', 
+      month: 'long'
+    });
+    let jadwalList = [];
+    let shifts = [];
+    let holidays = {}; // Store holidays by date
+    let isLoading = true;
+    let isCalendarLoading = false;
+
+    // Fetch hari libur nasional dari API
+    const fetchHolidays = async (year) => {
+      try {
+        const response = await fetch(`https://api-harilibur.vercel.app/api?year=${year}`);
+        const data = await response.json();
+        
+        if (data && Array.isArray(data)) {
+          // Convert array to object with date as key
+          holidays = {};
+          data.forEach(item => {
+            if (item.holiday_date) {
+              holidays[item.holiday_date] = {
+                name: item.holiday_name,
+                is_national: item.is_national_holiday
+              };
+            }
+          });
+        }
+      } catch (error) {
+        console.error('Error fetching holidays:', error);
+      }
+    };
+
+    // Fetch jadwal dari API
+    const fetchJadwal = async () => {
+      try {
+        const month = currentDate.getMonth() + 1;
+        const year = currentDate.getFullYear();
+        
+        // Fetch jadwal with month and year params
+        const jadwalResponse = await jadwalAPI.getAll(); // You might want to add params here
+        if (jadwalResponse.success && jadwalResponse.data) {
+          jadwalList = jadwalResponse.data;
+        }
+
+        // Fetch shifts
+        const shiftsResponse = await jadwalAPI.getShifts();
+        if (shiftsResponse.success && shiftsResponse.data) {
+          shifts = shiftsResponse.data;
+        }
+
+        isLoading = false;
+        $update();
+        
+        // Update visibility using DOM manipulation
+        updateVisibility();
+      } catch (error) {
+        console.error('Error fetching jadwal:', error);
+        isLoading = false;
+        $update();
+        updateVisibility();
+        
+        $f7.toast.create({
+          text: 'Gagal memuat jadwal',
+          position: 'center',
+          closeTimeout: 2000,
+        }).open();
+      }
+    };
+
+    // Generate calendar
+    const generateCalendar = () => {
+      isCalendarLoading = true;
+      const calendarLoading = document.getElementById('calendar-loading');
+      if (calendarLoading) calendarLoading.style.display = 'block';
+      
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      
+      // Get first day of month and total days
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const totalDays = lastDay.getDate();
+      const startDay = firstDay.getDay(); // 0 = Sunday
+      
+      const calendarDays = document.getElementById('calendar-days');
+      if (!calendarDays) return;
+      
+      let html = '';
+      
+      // Add empty cells for days before month starts
+      for (let i = 0; i < startDay; i++) {
+        html += '<div style="padding: 10px;"></div>';
+      }
+      
+      // Add days of month
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
+      
+      for (let day = 1; day <= totalDays; day++) {
+        const date = new Date(year, month, day);
+        const dateStr = date.toISOString().split('T')[0];
+        const isToday = dateStr === todayStr;
+        
+        // Check if this date has jadwal
+        const jadwalForDay = jadwalList.find(j => j.tanggal === dateStr);
+        
+        // Check if this date is a holiday
+        const holiday = holidays[dateStr];
+        
+        // Determine card style
+        let borderColor = '#e0e0e0';
+        let backgroundColor = '#fff';
+        let textColor = '#000';
+        let info = '';
+        
+        if (isToday) {
+          borderColor = '#007aff';
+          backgroundColor = '#e3f2fd';
+        } else if (holiday) {
+          borderColor = '#ff3b30';
+          backgroundColor = '#ffebee';
+          info = holiday.name;
+        } else if (jadwalForDay && jadwalForDay.shift) {
+          borderColor = '#34c759';
+          info = jadwalForDay.shift.nama;
+        }
+        
+        html += `
+          <div style="
+            border: 2px solid ${borderColor};
+            border-radius: 8px;
+            padding: 8px;
+            min-height: 70px;
+            background: ${backgroundColor};
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+          " 
+          onclick="window.showDayDetail('${dateStr}')"
+          onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.1)';"
+          onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='none';">
+            <div style="font-weight: 600; margin-bottom: 5px; color: ${textColor};">${day}</div>
+            ${info ? `<div style="font-size: 10px; color: ${textColor}; line-height: 1.2; overflow: hidden; text-overflow: ellipsis;">${info}</div>` : ''}
+            ${jadwalForDay && jadwalForDay.shift ? `
+              <div style="font-size: 9px; color: #666; margin-top: 3px;">
+                ${jadwalForDay.shift.jam_masuk ? jadwalForDay.shift.jam_masuk.substring(0, 5) : ''} - 
+                ${jadwalForDay.shift.jam_pulang ? jadwalForDay.shift.jam_pulang.substring(0, 5) : ''}
+              </div>
+            ` : ''}
+            ${isToday ? '<div style="position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; background: #007aff; border-radius: 50%;"></div>' : ''}
+          </div>
+        `;
+      }
+      
+      calendarDays.innerHTML = html;
+      
+      if (calendarLoading) calendarLoading.style.display = 'none';
+      isCalendarLoading = false;
+    };
+
+    // Show day detail popup
+    window.showDayDetail = (dateStr) => {
+      const date = new Date(dateStr);
+      const formattedDate = date.toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+      
+      const jadwalForDay = jadwalList.find(j => j.tanggal === dateStr);
+      const holiday = holidays[dateStr];
+      
+      let message = `<div style="text-align: left;">`;
+      message += `<p style="font-weight: 600; margin-bottom: 10px;">${formattedDate}</p>`;
+      
+      if (holiday) {
+        message += `<p style="color: #ff3b30; margin-bottom: 10px;">
+          <i class="icon f7-icons" style="font-size: 20px;">calendar_badge_exclamationmark</i> 
+          <strong>Hari Libur Nasional</strong><br/>
+          ${holiday.name}
+        </p>`;
+      }
+      
+      if (jadwalForDay && jadwalForDay.shift) {
+        message += `<p style="color: #34c759; margin-bottom: 5px;">
+          <i class="icon f7-icons" style="font-size: 20px;">clock</i> 
+          <strong>Jadwal Kerja</strong>
+        </p>`;
+        message += `<p style="margin-left: 25px;">
+          Shift: ${jadwalForDay.shift.nama}<br/>
+          Jam: ${jadwalForDay.shift.jam_masuk} - ${jadwalForDay.shift.jam_pulang}
+          ${jadwalForDay.shift.toleransi_menit ? `<br/>Toleransi: ${jadwalForDay.shift.toleransi_menit} menit` : ''}
+        </p>`;
+      } else if (!holiday) {
+        message += `<p style="color: #8e8e93;">Tidak ada jadwal kerja</p>`;
+      }
+      
+      message += `</div>`;
+      
+      $f7.dialog.alert(message, 'Detail Jadwal');
+    };
+
+    // Previous month
+    const prevMonth = (e) => {
+      e.preventDefault();
+      currentDate.setMonth(currentDate.getMonth() - 1);
+      currentMonth = currentDate.toLocaleDateString('id-ID', { 
+        year: 'numeric', 
+        month: 'long'
+      });
+      $update();
+      
+      // Fetch holidays for new year if needed
+      fetchHolidays(currentDate.getFullYear()).then(() => {
+        generateCalendar();
+      });
+    };
+
+    // Next month
+    const nextMonth = (e) => {
+      e.preventDefault();
+      currentDate.setMonth(currentDate.getMonth() + 1);
+      currentMonth = currentDate.toLocaleDateString('id-ID', { 
+        year: 'numeric', 
+        month: 'long'
+      });
+      $update();
+      
+      // Fetch holidays for new year if needed
+      fetchHolidays(currentDate.getFullYear()).then(() => {
+        generateCalendar();
+      });
+    };
+
+    // Update visibility of elements
+    const updateVisibility = () => {
+      const loadingEl = document.getElementById('jadwal-loading');
+      const listEl = document.getElementById('jadwal-list');
+      const emptyEl = document.getElementById('jadwal-empty');
+      const shiftsListEl = document.getElementById('shifts-list');
+      const shiftsDefaultEl = document.getElementById('shifts-default');
+      
+      if (loadingEl) loadingEl.style.display = isLoading ? 'block' : 'none';
+      if (listEl) listEl.style.display = !isLoading && jadwalList.length > 0 ? 'block' : 'none';
+      if (emptyEl) emptyEl.style.display = !isLoading && jadwalList.length === 0 ? 'block' : 'none';
+      if (shiftsListEl) shiftsListEl.style.display = shifts.length > 0 ? 'block' : 'none';
+      if (shiftsDefaultEl) shiftsDefaultEl.style.display = shifts.length === 0 ? 'block' : 'none';
+      
+      // Update jadwal list content
+      const jadwalListContent = document.getElementById('jadwal-list-content');
+      if (jadwalListContent && jadwalList.length > 0) {
+        jadwalListContent.innerHTML = jadwalList.map(item => {
+          const today = new Date().toISOString().split('T')[0];
+          const isToday = item.tanggal === today;
+          const holiday = holidays[item.tanggal];
+          
+          let badgeColor = 'gray';
+          let badgeText = item.hari || '';
+          
+          if (isToday) {
+            badgeColor = 'blue';
+            badgeText = 'Hari Ini';
+          } else if (holiday) {
+            badgeColor = 'red';
+            badgeText = 'Libur Nasional';
+          }
+          
+          return `
+            <li>
+              <div class="item-content">
+                <div class="item-inner">
+                  <div class="item-title">
+                    <div class="item-header">${item.tanggal || '-'} (${item.hari || '-'})</div>
+                    ${holiday ? `<strong style="color: #ff3b30;">${holiday.name}</strong>` : ''}
+                    ${item.shift?.nama || 'Tidak ada shift'} ${item.shift ? `(${item.shift?.jam_masuk || '-'} - ${item.shift?.jam_pulang || '-'})` : ''}
+                  </div>
+                  <div class="item-after">
+                    <span class="badge color-${badgeColor}">
+                      ${badgeText}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </li>
+          `;
+        }).join('');
+      }
+      
+      // Update shifts list content
+      const shiftsListContent = document.getElementById('shifts-list-content');
+      if (shiftsListContent && shifts.length > 0) {
+        shiftsListContent.innerHTML = shifts.map(shift => `
+          <li>
+            <div class="item-content">
+              <div class="item-inner">
+                <div class="item-title">
+                  <div class="item-header">${shift.nama || '-'}</div>
+                  ${shift.jam_masuk || '-'} - ${shift.jam_pulang || '-'} WIB
+                  ${shift.toleransi_menit ? ` (Toleransi: ${shift.toleransi_menit} menit)` : ''}
+                </div>
+              </div>
+            </div>
+          </li>
+        `).join('');
+      }
+      
+      // Update upcoming holidays
+      const today = new Date();
+      const upcomingHolidays = Object.entries(holidays)
+        .filter(([dateStr]) => new Date(dateStr) > today)
+        .sort((a, b) => new Date(a[0]) - new Date(b[0]))
+        .slice(0, 5); // Get next 5 holidays
+      
+      const upcomingSection = document.getElementById('upcoming-holidays-section');
+      const upcomingList = document.getElementById('upcoming-holidays-list');
+      
+      if (upcomingHolidays.length > 0) {
+        if (upcomingSection) upcomingSection.style.display = 'block';
+        if (upcomingList) {
+          upcomingList.innerHTML = upcomingHolidays.map(([dateStr, holiday]) => {
+            const date = new Date(dateStr);
+            const formattedDate = date.toLocaleDateString('id-ID', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric'
+            });
+            
+            // Calculate days until holiday
+            const daysUntil = Math.ceil((date - today) / (1000 * 60 * 60 * 24));
+            
+            return `
+              <li>
+                <div class="item-content">
+                  <div class="item-media">
+                    <i class="icon f7-icons if-not-md" style="color: #ff3b30;">calendar_badge_exclamationmark</i>
+                    <i class="icon material-icons if-md" style="color: #ff3b30;">event</i>
+                  </div>
+                  <div class="item-inner">
+                    <div class="item-title">
+                      <div class="item-header">${formattedDate}</div>
+                      ${holiday.name}
+                    </div>
+                    <div class="item-after">
+                      <span class="badge color-red">${daysUntil} hari lagi</span>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            `;
+          }).join('');
+        }
+      } else {
+        if (upcomingSection) upcomingSection.style.display = 'none';
+      }
+      
+      // Generate calendar after data loaded
+      if (!isLoading && !isCalendarLoading) {
+        generateCalendar();
+      }
+    };
+
+    // Load data saat halaman muncul
+    $on('pageInit', async () => {
+      // Fetch holidays first
+      await fetchHolidays(currentDate.getFullYear());
+      // Then fetch jadwal
+      await fetchJadwal();
+    });
+
+    return $render;
+  }
+</script>

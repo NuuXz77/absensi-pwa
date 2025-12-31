@@ -1,0 +1,185 @@
+<template>
+  <div class="page page-no-toolbar" data-name="login">
+    <!-- Scrollable page content -->
+    <div class="page-content login-screen-content">
+      <div class="block-title block-title-medium" style="margin-top: 80px;">Selamat Datang</div>
+      <div class="block">
+        <p>Silakan login untuk melanjutkan ke aplikasi absensi</p>
+      </div>
+
+      <!-- Login Form -->
+      <div class="list list-strong inset">
+        <ul>
+          <li class="item-content item-input">
+            <div class="item-inner">
+              <div class="item-title item-label">Username</div>
+              <div class="item-input-wrap">
+                <input 
+                  type="text" 
+                  name="username" 
+                  placeholder="Masukkan username" 
+                  value="${username}" 
+                  @input="${updateUsername}"
+                />
+              </div>
+            </div>
+          </li>
+          <li class="item-content item-input">
+            <div class="item-inner">
+              <div class="item-title item-label">Password</div>
+              <div class="item-input-wrap">
+                <input 
+                  type="password" 
+                  name="password" 
+                  placeholder="Masukkan password" 
+                  value="${password}" 
+                  @input="${updatePassword}"
+                />
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Login Button -->
+      <div class="block">
+        <button class="button button-large button-fill" @click="${handleLogin}">
+          Login
+        </button>
+      </div>
+
+      <!-- Additional Links -->
+      <div class="block block-strong inset">
+        <div class="row">
+          <div class="col">
+            <a href="#" class="link">Lupa Password?</a>
+          </div>
+          <div class="col text-align-right">
+            <a href="#" class="link">Daftar Akun</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info Block -->
+      <div class="block block-strong inset">
+        <p class="text-align-center" style="color: #8e8e93; font-size: 14px;">
+          Aplikasi Absensi PWA<br/>
+          Version 1.0.0
+        </p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  import { authAPI } from '../js/api.js';
+
+  export default (props, { $f7, $update, $router, $on }) => {
+    // State untuk form login
+    let username = '';
+    let password = '';
+    let isLoading = false;
+
+    // Hide tabbar saat halaman login muncul
+    $on('pageBeforeIn', () => {
+      const toolbar = document.querySelector('.toolbar.tabbar');
+      if (toolbar) {
+        toolbar.style.display = 'none';
+      }
+    });
+
+    // Show tabbar saat keluar dari halaman login
+    $on('pageBeforeOut', () => {
+      const toolbar = document.querySelector('.toolbar.tabbar');
+      if (toolbar) {
+        toolbar.style.display = '';
+      }
+    });
+
+    // Update username
+    const updateUsername = (e) => {
+      username = e.target.value;
+      $update();
+    }
+
+    // Update password
+    const updatePassword = (e) => {
+      password = e.target.value;
+      $update();
+    }
+
+    // Handle login
+    const handleLogin = async () => {
+      // Validasi input
+      if (!username || !password) {
+        $f7.dialog.alert('Username dan password harus diisi!', 'Peringatan');
+        return;
+      }
+
+      // Tampilkan loading
+      isLoading = true;
+      $update();
+      $f7.preloader.show();
+
+      try {
+        // Call API Login
+        const response = await authAPI.login(username, password);
+        
+        console.log('[LOGIN] Response:', response);
+        $f7.preloader.hide();
+        
+        // Login berhasil - sesuaikan dengan struktur API Laravel
+        if (response.success && response.data) {
+          const { token, user, karyawan } = response.data;
+          
+          // Simpan token dan data user ke localStorage
+          localStorage.setItem('token', token);
+          localStorage.setItem('isLoggedIn', 'true');
+          localStorage.setItem('username', karyawan?.nama_lengkap || user?.username || username);
+          localStorage.setItem('userId', user?.id || '');
+          
+          // Simpan data karyawan untuk digunakan nanti
+          if (karyawan) {
+            localStorage.setItem('karyawanData', JSON.stringify(karyawan));
+          }
+          
+          console.log('[LOGIN] Token saved:', token.substring(0, 20) + '...');
+          console.log('[LOGIN] Username saved:', localStorage.getItem('username'));
+          
+          $f7.toast.create({
+            text: 'Login berhasil!',
+            position: 'center',
+            closeTimeout: 1500,
+          }).open();
+          
+          // Redirect ke halaman dashboard
+          setTimeout(() => {
+            $f7.views.main.router.navigate('/dashboard/', {
+              clearPreviousHistory: true,
+              reloadCurrent: true,
+            });
+          }, 300);
+        } else {
+          throw new Error(response.message || 'Login gagal');
+        }
+      } catch (error) {
+        console.error('[LOGIN] Error:', error);
+        $f7.preloader.hide();
+        isLoading = false;
+        $update();
+        
+        // Tampilkan error
+        const errorMessage = error.message || 'Username atau password salah!';
+        $f7.dialog.alert(errorMessage, 'Login Gagal');
+      }
+    }
+
+    return $render;
+  }
+</script>
+
+<style>
+  .login-screen-content {
+    padding-top: 20px;
+  }
+</style>

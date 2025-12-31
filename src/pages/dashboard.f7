@@ -1,0 +1,318 @@
+<template>
+  <div class="page" data-name="dashboard">
+    <!-- Top Navbar -->
+    <div class="navbar">
+      <div class="navbar-bg"></div>
+      <div class="navbar-inner">
+        <div class="title">Dashboard</div>
+        <div class="right">
+          <a href="#" class="link icon-only" @click="${handleLogout}">
+            <i class="icon f7-icons if-not-md">arrow_right_square</i>
+            <i class="icon material-icons if-md">exit_to_app</i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrollable page content -->
+    <div class="page-content">
+      <!-- Welcome Card -->
+      <div class="block block-strong inset">
+        <h3 style="margin-top: 0;">Selamat Datang, ${username}!</h3>
+        <p style="color: #8e8e93; margin-bottom: 0;">
+          ${currentDate}<br/>
+          ${currentTime}
+        </p>
+      </div>
+
+      <!-- Status Card -->
+      <div class="block-title">Status Kehadiran Hari Ini</div>
+      <div class="list list-strong inset">
+        <ul>
+          <li>
+            <div class="item-content">
+              <div class="item-inner">
+                <div class="item-title">
+                  <div class="item-header">Clock In</div>
+                  <div style="font-size: 24px; font-weight: 600; color: #34c759;">
+                    ${todayAbsensi.clock_in || '--:--'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="item-content">
+              <div class="item-inner">
+                <div class="item-title">
+                  <div class="item-header">Clock Out</div>
+                  <div style="font-size: 24px; font-weight: 600; color: #ff3b30;">
+                    ${todayAbsensi.clock_out || '--:--'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="block-title">Statistik Bulan Ini</div>
+      <div class="block">
+        <div class="row">
+          <div class="col-50">
+            <div class="card">
+              <div class="card-content card-content-padding text-align-center">
+                <div style="font-size: 32px; font-weight: bold; color: #007aff;">${statistics.hadir || 0}</div>
+                <div style="color: #8e8e93; font-size: 14px;">Hari Hadir</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-50">
+            <div class="card">
+              <div class="card-content card-content-padding text-align-center">
+                <div style="font-size: 32px; font-weight: bold; color: #ff9500;">${statistics.izin || 0}</div>
+                <div style="color: #8e8e93; font-size: 14px;">Hari Izin</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-50">
+            <div class="card">
+              <div class="card-content card-content-padding text-align-center">
+                <div style="font-size: 32px; font-weight: bold; color: #34c759;">${statistics.cuti || 0}</div>
+                <div style="color: #8e8e93; font-size: 14px;">Hari Cuti</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-50">
+            <div class="card">
+              <div class="card-content card-content-padding text-align-center">
+                <div style="font-size: 32px; font-weight: bold; color: #ff3b30;">${statistics.alpha || 0}</div>
+                <div style="color: #8e8e93; font-size: 14px;">Hari Alpha</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activities -->
+      <div class="block-title">Aktivitas Terakhir</div>
+      <div class="block text-align-center ${isLoading ? '' : 'display-none'}">
+        <div class="preloader"></div>
+      </div>
+      <div class="list list-strong inset ${!isLoading && recentActivities && recentActivities.length > 0 ? '' : 'display-none'}">
+        <ul>
+          ${recentActivities.map(item => `
+            <li>
+              <div class="item-content">
+                <div class="item-inner">
+                  <div class="item-title">
+                    <div class="item-header">${item.tanggal || '-'}</div>
+                    ${item.clock_in || '--:--'} - ${item.clock_out || '--:--'}
+                  </div>
+                  <div class="item-after">
+                    <span class="badge color-${item.status === 'tepat_waktu' ? 'green' : item.status === 'terlambat' ? 'orange' : 'red'}">
+                      ${item.status_label || 'Hadir'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+      <div class="block text-align-center ${!isLoading && (!recentActivities || recentActivities.length === 0) ? '' : 'display-none'}" style="color: #8e8e93;">
+        Belum ada aktivitas
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  import { absensiAPI, authAPI } from '../js/api.js';
+
+  export default (props, { $f7, $update, $router, $on }) => {
+    let username = 'Loading...';
+    let currentDate = new Date().toLocaleDateString('id-ID', { 
+      weekday: 'long', 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+    let currentTime = new Date().toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+
+    // State untuk data dari API
+    let todayAbsensi = { clock_in: null, clock_out: null };
+    let statistics = {
+      hadir: 0,
+      izin: 0,
+      cuti: 0,
+      alpha: 0
+    };
+    let recentActivities = [];
+    let isLoading = true;
+
+    // Fetch data dari API
+    const fetchData = async () => {
+      try {
+        // Fetch current user data dari /me
+        const meData = await authAPI.me();
+        console.log('Me API Response:', meData);
+        
+        if (meData.success && meData.data) {
+          // Ambil nama dari relasi karyawan sesuai struktur API Laravel
+          username = meData.data.karyawan?.nama_lengkap || 
+                     meData.data.user?.username || 
+                     localStorage.getItem('username') || 'Karyawan';
+          // Update localStorage dengan nama terbaru
+          localStorage.setItem('username', username);
+          localStorage.setItem('userId', meData.data.user?.id || '');
+        } else {
+          // Jika response tidak success, gunakan data dari localStorage
+          console.warn('Me API tidak mengembalikan data yang valid');
+          username = localStorage.getItem('username') || 'Karyawan';
+        }
+
+        // Fetch absensi hari ini
+        try {
+          const todayData = await absensiAPI.getToday();
+          if (todayData.success && todayData.data) {
+            todayAbsensi = todayData.data;
+          }
+        } catch (err) {
+          console.error('Error fetching today absensi:', err);
+        }
+
+        // Fetch statistics
+        try {
+          const statsData = await absensiAPI.getStatistics();
+          if (statsData.success && statsData.data) {
+            statistics = statsData.data;
+          }
+        } catch (err) {
+          console.error('Error fetching statistics:', err);
+        }
+
+        // Fetch recent absensi
+        try {
+          const absensiData = await absensiAPI.getAll();
+          if (absensiData.success && absensiData.data) {
+            recentActivities = absensiData.data.slice(0, 5); // Ambil 5 terakhir
+          }
+        } catch (err) {
+          console.error('Error fetching recent activities:', err);
+        }
+
+        isLoading = false;
+        $update();
+      } catch (error) {
+        console.error('Error fetching data:', error);
+        
+        // Fallback ke localStorage jika API gagal
+        username = localStorage.getItem('username') || 'Karyawan';
+        isLoading = false;
+        $update();
+        
+        // Show error message dengan detail lebih jelas
+        let errorMessage = 'Gagal memuat data';
+        if (error.status === 401) {
+          errorMessage = 'Sesi Anda telah berakhir. Silakan login kembali.';
+          // Redirect ke login jika unauthorized
+          setTimeout(() => {
+            $f7.views.main.router.navigate('/login/', {
+              clearPreviousHistory: true,
+            });
+          }, 2000);
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+        
+        $f7.toast.create({
+          text: errorMessage,
+          position: 'center',
+          closeTimeout: 2000,
+        }).open();
+      }
+    };
+
+    // Load data saat halaman muncul
+    $on('pageInit', () => {
+      // Verify auth saat page load
+      const token = localStorage.getItem('token');
+      const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+      
+      console.log('[DASHBOARD] pageInit - token exists:', !!token);
+      console.log('[DASHBOARD] pageInit - isLoggedIn:', isLoggedIn);
+      
+      if (!token || !isLoggedIn) {
+        console.log('[DASHBOARD] Not authenticated, redirecting to login');
+        $f7.views.main.router.navigate('/login/', {
+          clearPreviousHistory: true,
+        });
+        return;
+      }
+      
+      fetchData();
+    });
+
+    // Juga fetch data saat halaman muncul kembali (from background)
+    $on('pageBeforeIn', () => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        console.log('[DASHBOARD] pageBeforeIn - refreshing data');
+        fetchData();
+      }
+    });
+
+    // Update time every minute
+    const timeInterval = setInterval(() => {
+      currentTime = new Date().toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      $update();
+    }, 60000);
+
+    // Cleanup interval
+    $on('pageBeforeRemove', () => {
+      clearInterval(timeInterval);
+    });
+
+    const handleLogout = async () => {
+      $f7.dialog.confirm('Apakah Anda yakin ingin logout?', 'Konfirmasi Logout', async () => {
+        try {
+          // Call logout API
+          await authAPI.logout();
+        } catch (error) {
+          console.error('Logout error:', error);
+        }
+        
+        // Hapus semua data dari localStorage
+        localStorage.removeItem('isLoggedIn');
+        localStorage.removeItem('username');
+        localStorage.removeItem('token');
+        localStorage.removeItem('userId');
+        
+        $f7.toast.create({
+          text: 'Berhasil logout!',
+          position: 'center',
+          closeTimeout: 1500,
+        }).open();
+
+        setTimeout(() => {
+          $f7.views.main.router.navigate('/login/', {
+            clearPreviousHistory: true,
+            reloadCurrent: true,
+          });
+        }, 300);
+      });
+    }
+
+    return $render;
+  }
+</script>
